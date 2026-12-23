@@ -1,6 +1,6 @@
 import { h, icon, toast, openDialog, withBusy } from './dom.js';
 import { createMainMap, createPicker, memberColor } from './map.js';
-import { applyFilters, authorKey, EMPTY_FILTERS, formatDate, formatRating, today } from './filters.js';
+import { applyFilters, authorKey, EMPTY_FILTERS, formatDate, formatRating, importedAuthors, today } from './filters.js';
 import { currentPosition, placeNameAt, searchPlaces } from './geo.js';
 
 const count = (n) => (n === 1 ? '1 sganga' : `${n} sganghe`);
@@ -11,17 +11,16 @@ const ratingView = (n) =>
     : h('span', { class: 'rating', role: 'img', 'aria-label': `Voto ${formatRating(n)} su 10` },
         icon('poop'), h('b', {}, formatRating(n)), '/10');
 
-export function appScreen({ backend, user, members, items }) {
+export function appScreen({ backend, user, members, items, onClaim }) {
   const filters = { ...EMPTY_FILTERS };
   let route;
 
   // Gli iscritti, poi i nomi importati da Google Maps non ancora collegati a un account.
   let authors = [];
   function updateAuthors() {
-    const imported = new Set(items.filter((s) => !s.user_id).map((s) => s.author_name));
     authors = [
       ...members.map((m) => ({ key: m.id, name: m.username })),
-      ...[...imported].sort().map((name) => ({ key: `import:${name}`, name })),
+      ...importedAuthors(items).map(({ name }) => ({ key: `import:${name}`, name })),
     ].map((a, i) => ({ ...a, color: memberColor(i) }));
   }
   updateAuthors();
@@ -90,6 +89,9 @@ export function appScreen({ backend, user, members, items }) {
       h('h2', {}, 'Il gruppo'),
       h('ul', { class: 'members' },
         authors.map(({ key }) => h('li', {}, authorTag(key), h('span', {}, items.filter((s) => authorKey(s) === key).length)))),
+      // Per chi all'inizio ha risposto "nessuno di questi" e ci ripensa.
+      members.find((m) => m.id === user.id)?.claimed_author === null && importedAuthors(items).length > 0 &&
+        h('button', { class: 'secondary', onclick: () => { close(); onClaim(); } }, 'Collega i miei posti di Maps'),
       h('button', {
         class: 'secondary',
         onclick: (e) => withBusy(e.currentTarget, null, () => backend.signOut()),

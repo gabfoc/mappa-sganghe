@@ -18,6 +18,8 @@ function check({ data, error }) {
   if (!error) return data;
   let text = MESSAGES[error.code];
   if (error.message?.includes('invalid_code')) text = 'Codice invito sbagliato.';
+  if (error.message?.includes('not_available')) text = 'Questo profilo è appena stato preso da qualcun altro.';
+  if (error.message?.includes('already_claimed')) text = 'Hai già collegato un profilo.';
   if (!text && /fetch|network/i.test(error.message)) text = 'Connessione assente. Riprova.';
   throw new Error(text ?? `Qualcosa è andato storto (${error.message}).`, { cause: error });
 }
@@ -68,8 +70,9 @@ export function createBackend({ url, key }) {
 
     join: async (username, code) =>
       check(await db.rpc('join_group', { p_username: username, p_code: code })),
+    claimImported: async (author) => check(await db.rpc('claim_imported', { p_author: author })),
     // Chi non è ancora nel gruppo riceve una lista vuota.
-    members: () => fetchAll('profiles', 'id, username, created_at'),
+    members: () => fetchAll('profiles', '*'),
     list: () => fetchAll('sganghe', '*'),
     create: async (values) => check(await db.from('sganghe').insert(values).select().single()),
     update: async (id, values) =>

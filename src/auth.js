@@ -137,3 +137,35 @@ export function newPasswordScreen({ backend, onDone }) {
     ),
   };
 }
+
+export function claimScreen({ backend, profiles, onDone }) {
+  const choice = (value, name, detail) =>
+    h('label', { class: 'choice' },
+      h('input', { type: 'radio', name: 'author', value, required: true }),
+      h('span', {}, name),
+      detail && h('small', {}, detail));
+  const el = layout(
+    h('h2', {}, 'Quale sei tu?'),
+    h('p', {}, 'Questi profili arrivano dalla nostra lista di Google Maps. Scegli il tuo per ritrovare i posti che avevi già aggiunto.'),
+    form({
+      fields: [
+        h('fieldset', { class: 'choices' },
+          h('legend', { class: 'sr' }, 'Profilo su Google Maps'),
+          // Il prefisso distingue i profili dalla scelta "nessuno".
+          profiles.map((p) => choice(`=${p.name}`, p.name, p.count === 1 ? '1 posto' : `${p.count} posti`)),
+          choice('', 'Nessuno di questi')),
+        h('small', {}, 'Controlla bene: un profilo collegato non si può cambiare da soli.'),
+      ],
+      submit: 'Continua',
+      onsubmit: async ({ author }) => {
+        await backend.claimImported(author ? author.slice(1) : null);
+        await onDone();
+      },
+    }),
+  );
+  const button = el.querySelector('[type=submit]');
+  el.addEventListener('change', (e) => {
+    button.textContent = e.target.value ? `Sono ${e.target.value.slice(1)}` : 'Continua senza collegare';
+  });
+  return { el };
+}

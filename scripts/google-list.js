@@ -48,5 +48,9 @@ export function toSql(rows) {
   return `insert into public.sganghe (user_id, ${columns.join(', ')}) values
 ${rows.map((r) => `  (null, ${columns.map((c) => quote(r[c])).join(', ')})`).join(',\n')}
 on conflict (import_key) do nothing;
+
+-- I posti nuovi di chi ha già collegato il proprio profilo vanno subito a lui.
+update public.sganghe s set user_id = p.id from public.profiles p
+where s.user_id is null and p.claimed_author = s.author_name;
 `;
 }

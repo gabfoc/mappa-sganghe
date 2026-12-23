@@ -3,6 +3,13 @@ export const EMPTY_FILTERS = { q: '', author: '', minRating: 0, from: '', to: ''
 // Chi ha inserito la sganga: un account oppure, per i posti importati, un nome di Google Maps.
 export const authorKey = (s) => s.user_id ?? `import:${s.author_name}`;
 
+// Profili di Google Maps non ancora collegati a un account, con quanti posti hanno.
+export function importedAuthors(items) {
+  const counts = new Map();
+  for (const s of items) if (!s.user_id) counts.set(s.author_name, (counts.get(s.author_name) ?? 0) + 1);
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+}
+
 export const formatRating = (n) => n.toLocaleString('it-IT');
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

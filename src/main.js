@@ -1,7 +1,8 @@
 import '@fontsource-variable/bricolage-grotesque';
 import { h, icon, toast } from './dom.js';
-import { authScreen, joinScreen, newPasswordScreen } from './auth.js';
+import { authScreen, joinScreen, newPasswordScreen, claimScreen } from './auth.js';
 import { appScreen } from './app.js';
+import { importedAuthors } from './filters.js';
 import './style.css'; // per ultimo: sovrascrive gli stili di Leaflet
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -34,7 +35,7 @@ async function start() {
   let currentId; // undefined finché non sappiamo se c'è una sessione
   let recovering = false;
 
-  async function enter(user) {
+  async function enter(user, { claim = false } = {}) {
     show(message('Un attimo…'));
     try {
       let members = await backend.members();
@@ -47,11 +48,16 @@ async function start() {
       }
       const items = inGroup() ? await backend.list() : [];
       if (currentId !== user.id || recovering) return;
-      show(
-        inGroup()
-          ? appScreen({ backend, user, members, items })
-          : joinScreen({ backend, user, error: joinError, onDone: () => enter(user) }),
-      );
+      if (!inGroup()) {
+        show(joinScreen({ backend, user, error: joinError, onDone: () => enter(user) }));
+        return;
+      }
+      const askProfile = () =>
+        show(claimScreen({ backend, profiles: importedAuthors(items), onDone: () => enter(user) }));
+      const me = members.find((m) => m.id === user.id);
+      // `=== false`: se il database non è ancora aggiornato la colonna manca e non si chiede nulla.
+      if ((claim || me.import_answered === false) && importedAuthors(items).length) askProfile();
+      else show(appScreen({ backend, user, members, items, onClaim: () => enter(user, { claim: true }) }));
     } catch (err) {
       console.error(err);
       if (currentId !== user.id || recovering) return;

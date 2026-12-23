@@ -1,5 +1,5 @@
 // Backend finto per provare il sito senza Supabase: tutto resta in questo browser.
-const KEY = 'mappa-sganghe-demo-2';
+const KEY = 'mappa-sganghe-demo-3';
 
 const MEMBERS = [
   { id: 'demo-1', username: 'Esempio Uno', created_at: '2025-01-01' },
@@ -25,7 +25,10 @@ export function createBackend() {
 
   const enter = async (username, email) => {
     state.user = { id: 'demo-me', email, meta: {} };
-    state.members = [...MEMBERS, { id: 'demo-me', username, created_at: '2025-01-03' }];
+    const me = state.members.find((m) => m.id === 'demo-me') ?? {
+      id: 'demo-me', created_at: '2025-01-03', claimed_author: null, import_answered: false,
+    };
+    state.members = [...MEMBERS, { ...me, username }];
     save();
     notify(state.user, false);
   };
@@ -50,6 +53,15 @@ export function createBackend() {
     async requestPasswordReset() {},
     async updatePassword() {},
     async join() {},
+    async claimImported(author) {
+      const me = state.members.find((m) => m.id === state.user.id);
+      me.import_answered = true;
+      if (author) {
+        me.claimed_author = author;
+        for (const r of state.rows) if (!r.user_id && r.author_name === author) r.user_id = me.id;
+      }
+      save();
+    },
     members: async () => [...state.members],
     list: async () => [...state.rows],
     async create(values) {

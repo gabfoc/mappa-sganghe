@@ -72,6 +72,13 @@ form { display: grid; gap: 1rem; }
 .google { display: grid; gap: .5rem; }
 .demo-note { background: #fbe9c6; border-radius: var(--radius); padding: .7rem .9rem; font-size: .9375rem; }
 
+.choices { gap: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.choice { display: flex; align-items: center; gap: .7rem; min-height: 48px; padding: .5rem .8rem; cursor: pointer; }
+.choice + .choice { border-top: 1px solid var(--line); }
+.choice span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.choice input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--brown); }
+.choice:hover, .choice:has(:checked) { background: #e2eae5; }
+
 /* schermata principale */
 .app { height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
 .topbar { display: flex; align-items: center; gap: .5rem; padding: .4rem .75rem; padding-top: max(.4rem, env(safe-area-inset-top)); background: var(--green); color: var(--white); }

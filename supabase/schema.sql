@@ -8,6 +8,9 @@ begin;
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   username text not null check (username = btrim(username) and char_length(username) between 2 and 24),
+  -- Quale profilo della lista di Google Maps è il suo, e se ha già risposto alla domanda.
+  claimed_author text unique,
+  import_answered boolean not null default false,
   created_at timestamptz not null default now()
 );
 create unique index profiles_username_key on public.profiles (lower(username));
@@ -60,8 +63,34 @@ begin
   insert into public.profiles (id, username) values (auth.uid(), btrim(p_username));
 end $$;
 
--- Da usare solo nel SQL Editor: collega i posti importati all'account di un amico.
-create function public.assign_imported(p_author text, p_username text) returns integer
+-- Scelta del proprio profilo di Google Maps dopo l'iscrizione. null = "nessuno di questi".
+create function public.claim_imported(p_author text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_member() then
+    raise exception 'not_authenticated';
+  end if;
+  if p_author is null then
+    update public.profiles set import_answered = true where id = auth.uid();
+    return;
+  end if;
+  -- Il vincolo unique su claimed_author impedisce che due persone prendano lo stesso profilo.
+  update public.profiles set claimed_author = p_author, import_answered = true
+    where id = auth.uid() and claimed_author is null;
+  if not found then
+    raise exception 'already_claimed';
+  end if;
+  update public.sganghe set user_id = auth.uid() where user_id is null and author_name = p_author;
+  if not found then
+    raise exception 'not_available';
+  end if;
+exception when unique_violation then
+  raise exception 'not_available';
+end $$;
+
+-- Da usare solo nel SQL Editor: annulla la scelta di chi ha sbagliato profilo.
+create function public.release_imported(p_username text) returns integer
 language plpgsql set search_path = ''
 as $$
 declare
@@ -72,8 +101,9 @@ begin
   if target is null then
     raise exception 'Nessun utente si chiama "%"', p_username;
   end if;
-  update public.sganghe set user_id = target where user_id is null and author_name = p_author;
+  update public.sganghe set user_id = null where user_id = target and author_name is not null;
   get diagnostics moved = row_count;
+  update public.profiles set claimed_author = null, import_answered = false where id = target;
   return moved;
 end $$;
 
@@ -103,7 +133,9 @@ grant insert (place, lat, lng, rating, notes, visited_on),
 
 revoke execute on function public.is_member() from public, anon;
 revoke execute on function public.join_group(text, text) from public, anon;
-revoke execute on function public.assign_imported(text, text) from public, anon, authenticated;
+revoke execute on function public.claim_imported(text) from public, anon;
+grant execute on function public.claim_imported(text) to authenticated;
+revoke execute on function public.release_imported(text) from public, anon, authenticated;
 grant execute on function public.is_member() to authenticated;
 grant execute on function public.join_group(text, text) to authenticated;
 

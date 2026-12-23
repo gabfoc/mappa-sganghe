@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyFilters, today } from '../src/filters.js';
+import { applyFilters, importedAuthors, today } from '../src/filters.js';
 
 const make = (id, user_id, place, notes, rating, visited_on) => ({
   id, user_id, place, notes, rating, visited_on, created_at: `${visited_on}T10:00:00Z`,
@@ -26,5 +26,9 @@ test('il voto minimo esclude chi non ha voto', () => assert.equal(ids({ minRatin
 test('ordinamento per voto', () => {
   assert.equal(ids({ sort: 'best' }), 'acbd');
   assert.equal(ids({ sort: 'worst' }), 'bcad');
+});
+test('profili importati: solo quelli non collegati', () => {
+  const linked = { ...items[3], user_id: 'u1', author_name: 'Pluto' };
+  assert.deepEqual(importedAuthors([...items, items[3], linked]), [{ name: 'Pippo', count: 2 }]);
 });
 test('today usa il giorno locale', () => assert.equal(today(new Date(2026, 0, 2, 0, 30)), '2026-01-02'));

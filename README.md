@@ -67,11 +67,13 @@ Il file contiene nomi e posizioni reali, quindi resta fuori dal repository.
 
 - La data è quella in cui il posto è stato aggiunto alla lista.
 - Il voto viene letto dalle note quando ce n'è uno solo in decimi, per esempio `7.5/10`. Gli altri restano senza voto.
-- I posti compaiono con il nome Google di chi li ha aggiunti. Quando quella persona si iscrive, assegnaglieli
-  (prima il nome Google, poi il nome utente sul sito):
+- Dopo l'iscrizione il sito chiede a ognuno quale profilo della lista è il suo, oppure nessuno. Un profilo già preso non compare più.
+  Chi ha risposto "nessuno" può ripensarci dal menu.
+
+Se qualcuno sceglie il profilo sbagliato, annulla la scelta dal SQL Editor: alla visita successiva il sito glielo richiede.
 
 ```sql
-select public.assign_imported('Nome su Google', 'nomeutente');
+select public.release_imported('nomeutente');
 ```
 
 La lista viene letta da un indirizzo non documentato di Google, che potrebbe cambiare senza preavviso.
@@ -101,4 +103,5 @@ Per togliere una persona e tutte le sue sganghe, eliminala da **Authentication �
 | `src/map.js`, `src/geo.js` | Leaflet, GPS e ricerca indirizzi |
 | `src/filters.js` | filtri dello storico (test con `npm test`) |
 | `src/backend/` | Supabase e modalità demo, con la stessa interfaccia |
-| `supabase/schema.sql` | tabelle e regole di accesso |
+| `supabase/schema.sql` | tabelle e regole di accesso, per chi parte da zero |
+| `supabase/migrations/` | aggiornamenti per un database già creato |
