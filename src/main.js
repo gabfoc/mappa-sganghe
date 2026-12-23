@@ -23,6 +23,11 @@ const message = (text, action) => ({
 });
 
 async function start() {
+  // Errore facile da fare: copiare l'indirizzo della dashboard al posto di quello del progetto.
+  if (url?.includes('supabase.com/dashboard')) {
+    show(message('VITE_SUPABASE_URL è sbagliato: deve essere del tipo https://xxxx.supabase.co. Correggilo e ripubblica il sito.'));
+    return;
+  }
   const { createBackend } = await (url && key ? import('./backend/supabase.js') : import('./backend/demo.js'));
   const backend = createBackend({ url, key });
 
