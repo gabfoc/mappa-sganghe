@@ -14,14 +14,22 @@ create unique index profiles_username_key on public.profiles (lower(username));
 
 create table public.sganghe (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  user_id uuid default auth.uid() references public.profiles (id) on delete cascade,
+  -- Solo per i posti importati da Google Maps: il nome di chi li aveva aggiunti lì.
+  -- Finché user_id è vuoto il sito mostra questo nome.
+  author_name text check (char_length(author_name) between 1 and 120),
+  -- Permette di ripetere l'importazione senza creare doppioni, anche dopo una modifica.
+  import_key text unique,
   place text not null check (char_length(btrim(place)) between 1 and 120),
   lat double precision not null check (lat between -90 and 90),
   lng double precision not null check (lng between -180 and 180),
-  rating smallint not null check (rating between 1 and 5),
+  -- In decimi, mezzi punti ammessi. Vuoto solo per i posti importati senza voto.
+  rating numeric(3, 1) check (rating between 1 and 10 and mod(rating * 2, 1) = 0),
   notes text not null default '' check (char_length(notes) <= 2000),
   visited_on date not null default current_date,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (user_id is not null or author_name is not null),
+  check (rating is not null or author_name is not null)
 );
 create index sganghe_user_id_idx on public.sganghe (user_id);
 
@@ -52,6 +60,23 @@ begin
   insert into public.profiles (id, username) values (auth.uid(), btrim(p_username));
 end $$;
 
+-- Da usare solo nel SQL Editor: collega i posti importati all'account di un amico.
+create function public.assign_imported(p_author text, p_username text) returns integer
+language plpgsql set search_path = ''
+as $$
+declare
+  target uuid;
+  moved integer;
+begin
+  select id into target from public.profiles where lower(username) = lower(btrim(p_username));
+  if target is null then
+    raise exception 'Nessun utente si chiama "%"', p_username;
+  end if;
+  update public.sganghe set user_id = target where user_id is null and author_name = p_author;
+  get diagnostics moved = row_count;
+  return moved;
+end $$;
+
 alter table public.profiles enable row level security;
 alter table public.sganghe enable row level security;
 alter table public.settings enable row level security;
@@ -71,10 +96,14 @@ create policy "ognuno elimina le proprie" on public.sganghe
 
 revoke all on public.profiles, public.sganghe, public.settings from anon, authenticated;
 grant select on public.profiles to authenticated;
-grant select, insert, update, delete on public.sganghe to authenticated;
+grant select, delete on public.sganghe to authenticated;
+-- Autore e data di inserimento li decide il database, non il sito.
+grant insert (place, lat, lng, rating, notes, visited_on),
+  update (place, lat, lng, rating, notes, visited_on) on public.sganghe to authenticated;
 
 revoke execute on function public.is_member() from public, anon;
 revoke execute on function public.join_group(text, text) from public, anon;
+revoke execute on function public.assign_imported(text, text) from public, anon, authenticated;
 grant execute on function public.is_member() to authenticated;
 grant execute on function public.join_group(text, text) to authenticated;
 

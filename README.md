@@ -53,6 +53,29 @@ Va bene qualsiasi altro hosting statico: comando `npm run build`, cartella `dist
 2. Incolla ID e secret in quella pagina di Supabase e attiva Google.
 3. Aggiungi `VITE_GOOGLE_LOGIN=true` alle variabili del sito e ripubblica.
 
+### 4. Importare la lista di Google Maps (facoltativo)
+
+Con il link di condivisione della lista:
+
+```bash
+node scripts/import-google-list.mjs "https://maps.app.goo.gl/..." > importa-lista.sql
+```
+
+Incolla il contenuto di `importa-lista.sql` nel SQL Editor. Si può ripetere: aggiunge solo i posti che mancano
+(compresi quelli eliminati dal sito, se sono ancora nella lista).
+Il file contiene nomi e posizioni reali, quindi resta fuori dal repository.
+
+- La data è quella in cui il posto è stato aggiunto alla lista.
+- Il voto viene letto dalle note quando ce n'è uno solo in decimi, per esempio `7.5/10`. Gli altri restano senza voto.
+- I posti compaiono con il nome Google di chi li ha aggiunti. Quando quella persona si iscrive, assegnaglieli
+  (prima il nome Google, poi il nome utente sul sito):
+
+```sql
+select public.assign_imported('Nome su Google', 'nomeutente');
+```
+
+La lista viene letta da un indirizzo non documentato di Google, che potrebbe cambiare senza preavviso.
+
 ## Gestione del gruppo
 
 Dal SQL Editor di Supabase. Cambiare il codice non esclude chi è già dentro (almeno 6 caratteri, tutto minuscolo):

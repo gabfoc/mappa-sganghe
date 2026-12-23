@@ -5,7 +5,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { iconMarkup } from './dom.js';
 
 // Colori distinguibili tra loro e leggibili con l'icona bianca sopra.
-const COLORS = ['#a3480f', '#1f5fa8', '#8a2f7d', '#2f7a2c', '#b3203a', '#5a4bb5', '#0b7480', '#75620b', '#5c4033', '#48566a'];
+const COLORS = ['#a3480f', '#1f5fa8', '#8a2f7d', '#2f7a2c', '#b3203a', '#5a4bb5', '#0b7480', '#75620b', '#5c4033', '#48566a', '#c2185b', '#3d6b00', '#00507e', '#7a0048'];
 export const memberColor = (index) => COLORS[Math.max(index, 0) % COLORS.length];
 
 export function pinIcon(color) {

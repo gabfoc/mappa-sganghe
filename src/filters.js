@@ -1,12 +1,17 @@
-export const EMPTY_FILTERS = { q: '', userId: '', minRating: 0, from: '', to: '', sort: 'recent' };
+export const EMPTY_FILTERS = { q: '', author: '', minRating: 0, from: '', to: '', sort: 'recent' };
+
+// Chi ha inserito la sganga: un account oppure, per i posti importati, un nome di Google Maps.
+export const authorKey = (s) => s.user_id ?? `import:${s.author_name}`;
+
+export const formatRating = (n) => n.toLocaleString('it-IT');
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 const SORTS = {
   recent: (a, b) => b.visited_on.localeCompare(a.visited_on) || b.created_at.localeCompare(a.created_at),
   oldest: (a, b) => -SORTS.recent(a, b),
-  best: (a, b) => b.rating - a.rating || SORTS.recent(a, b),
-  worst: (a, b) => a.rating - b.rating || SORTS.recent(a, b),
+  best: (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || SORTS.recent(a, b),
+  worst: (a, b) => (a.rating ?? 99) - (b.rating ?? 99) || SORTS.recent(a, b),
 };
 
 export function applyFilters(items, filters) {
@@ -16,8 +21,8 @@ export function applyFilters(items, filters) {
     .filter(
       (s) =>
         (!q || fold(`${s.place} ${s.notes}`).includes(q)) &&
-        (!f.userId || s.user_id === f.userId) &&
-        s.rating >= f.minRating &&
+        (!f.author || authorKey(s) === f.author) &&
+        (!f.minRating || s.rating >= f.minRating) &&
         (!f.from || s.visited_on >= f.from) &&
         (!f.to || s.visited_on <= f.to),
     )

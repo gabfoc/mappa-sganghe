@@ -9,19 +9,22 @@ const items = [
   make('a', 'u1', 'Caffè Roma', 'pulito', 5, '2026-01-10'),
   make('b', 'u2', 'Autogrill', 'niente carta', 1, '2026-03-05'),
   make('c', 'u1', 'Rifugio', 'vista perché sì', 4, '2025-08-20'),
+  { ...make('d', null, 'Importata', '', null, '2024-01-01'), author_name: 'Pippo' },
 ];
 const ids = (f) => applyFilters(items, f).map((s) => s.id).join('');
 
-test('senza filtri: dalla più recente', () => assert.equal(ids({}), 'bac'));
+test('senza filtri: dalla più recente', () => assert.equal(ids({}), 'bacd'));
 test('la ricerca ignora accenti e maiuscole e guarda anche le note', () => {
   assert.equal(ids({ q: 'CAFFE' }), 'a');
   assert.equal(ids({ q: 'perche' }), 'c');
 });
-test('i filtri si combinano', () => assert.equal(ids({ userId: 'u1', minRating: 5 }), 'a'));
+test('i filtri si combinano', () => assert.equal(ids({ author: 'u1', minRating: 5 }), 'a'));
 test('gli estremi delle date sono inclusi', () =>
   assert.equal(ids({ from: '2026-01-10', to: '2026-03-05' }), 'ba'));
+test('le importate si filtrano per nome', () => assert.equal(ids({ author: 'import:Pippo' }), 'd'));
+test('il voto minimo esclude chi non ha voto', () => assert.equal(ids({ minRating: 1 }), 'bac'));
 test('ordinamento per voto', () => {
-  assert.equal(ids({ sort: 'best' }), 'acb');
-  assert.equal(ids({ sort: 'worst' }), 'bca');
+  assert.equal(ids({ sort: 'best' }), 'acbd');
+  assert.equal(ids({ sort: 'worst' }), 'bcad');
 });
 test('today usa il giorno locale', () => assert.equal(today(new Date(2026, 0, 2, 0, 30)), '2026-01-02'));

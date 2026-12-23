@@ -2,3 +2,5 @@ node_modules
 dist
 .env
 .env.local
+# contiene nomi e posizioni reali
+importa-lista*.sql

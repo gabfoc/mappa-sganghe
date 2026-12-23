@@ -1,22 +1,31 @@
 import { h, icon, toast, openDialog, withBusy } from './dom.js';
 import { createMainMap, createPicker, memberColor } from './map.js';
-import { applyFilters, EMPTY_FILTERS, formatDate, today } from './filters.js';
+import { applyFilters, authorKey, EMPTY_FILTERS, formatDate, formatRating, today } from './filters.js';
 import { currentPosition, placeNameAt, searchPlaces } from './geo.js';
 
 const count = (n) => (n === 1 ? '1 sganga' : `${n} sganghe`);
 
 const ratingView = (n) =>
-  h('span', { class: 'rating', role: 'img', 'aria-label': `Voto ${n} su 5` },
-    [1, 2, 3, 4, 5].map((i) => h('span', { class: i <= n ? 'on' : '' }, icon('poop'))));
+  n == null
+    ? h('span', { class: 'rating muted' }, 'Senza voto')
+    : h('span', { class: 'rating', role: 'img', 'aria-label': `Voto ${formatRating(n)} su 10` },
+        icon('poop'), h('b', {}, formatRating(n)), '/10');
 
 export function appScreen({ backend, user, members, items }) {
   const filters = { ...EMPTY_FILTERS };
   let route;
 
-  const author = (id) => {
-    const index = members.findIndex((m) => m.id === id);
-    return { name: members[index]?.username ?? 'Sconosciuto', color: memberColor(index) };
-  };
+  // Gli iscritti, poi i nomi importati da Google Maps non ancora collegati a un account.
+  let authors = [];
+  function updateAuthors() {
+    const imported = new Set(items.filter((s) => !s.user_id).map((s) => s.author_name));
+    authors = [
+      ...members.map((m) => ({ key: m.id, name: m.username })),
+      ...[...imported].sort().map((name) => ({ key: `import:${name}`, name })),
+    ].map((a, i) => ({ ...a, color: memberColor(i) }));
+  }
+  updateAuthors();
+  const author = (key) => authors.find((a) => a.key === key) ?? { name: 'Sconosciuto', color: memberColor(0) };
   const authorTag = (id) => {
     const { name, color } = author(id);
     return h('span', { class: 'author' }, h('i', { style: `background:${color}` }), name);
@@ -40,8 +49,10 @@ export function appScreen({ backend, user, members, items }) {
   let mainMap;
 
   function refresh() {
+    updateAuthors();
+    renderAuthorOptions();
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
-    mainMap.render(items, (s) => ({ color: author(s.user_id).color, label: `${s.place}, ${author(s.user_id).name}` }));
+    mainMap.render(items, (s) => ({ color: author(authorKey(s)).color, label: `${s.place}, ${author(authorKey(s)).name}` }));
     renderResults();
   }
 
@@ -60,7 +71,6 @@ export function appScreen({ backend, user, members, items }) {
       members = newMembers;
       items = newItems;
       refresh();
-      renderMemberOptions();
     } catch (err) {
       console.error(err); // aggiornamento in sottofondo: restano i dati già a schermo
     }
@@ -79,7 +89,7 @@ export function appScreen({ backend, user, members, items }) {
       h('nav', {}, link('#/', 'Mappa', 'mappa'), link('#/storico', 'Storico', 'storico')),
       h('h2', {}, 'Il gruppo'),
       h('ul', { class: 'members' },
-        members.map((m) => h('li', {}, authorTag(m.id), h('span', {}, items.filter((s) => s.user_id === m.id).length)))),
+        authors.map(({ key }) => h('li', {}, authorTag(key), h('span', {}, items.filter((s) => authorKey(s) === key).length)))),
       h('button', {
         class: 'secondary',
         onclick: (e) => withBusy(e.currentTarget, null, () => backend.signOut()),
@@ -137,7 +147,7 @@ export function appScreen({ backend, user, members, items }) {
         h('h2', {}, s.place),
         h('button', { class: 'round', 'aria-label': 'Chiudi', onclick: close }, icon('close'))),
       ratingView(s.rating),
-      h('p', { class: 'meta' }, authorTag(s.user_id), h('time', { datetime: s.visited_on }, formatDate(s.visited_on))),
+      h('p', { class: 'meta' }, authorTag(authorKey(s)), h('time', { datetime: s.visited_on }, formatDate(s.visited_on))),
       s.notes ? h('p', { class: 'notes' }, s.notes) : h('p', { class: 'notes muted' }, 'Nessuna nota.'),
       h('div', { class: 'actions' }, actions),
     ]);
@@ -211,7 +221,21 @@ export function appScreen({ backend, user, members, items }) {
       },
     }, 'Cerca');
 
+    // Voto in decimi: una cacchina da 1 a 10, più l'eventuale mezzo punto.
+    const half = h('input', { type: 'checkbox', checked: (existing?.rating ?? 0) % 1 !== 0 });
+    const ratingOut = h('output', {});
+    const readRating = () => {
+      const n = Number(form.querySelector('[name=rating]:checked')?.value ?? 0);
+      return n && n < 10 && half.checked ? n + 0.5 : n;
+    };
+    function showRating() {
+      const n = readRating();
+      half.disabled = n === 10;
+      ratingOut.textContent = n ? `${formatRating(n)}/10` : '';
+    }
+
     const form = h('form', {
+      oninput: showRating,
       onsubmit: (e) => {
         e.preventDefault();
         if (!position) {
@@ -222,7 +246,7 @@ export function appScreen({ backend, user, members, items }) {
         const values = {
           ...position,
           place: data.get('place').trim(),
-          rating: Number(data.get('rating')),
+          rating: readRating(),
           visited_on: data.get('visited_on'),
           notes: data.get('notes').trim(),
         };
@@ -250,15 +274,18 @@ export function appScreen({ backend, user, members, items }) {
         results, pickerEl, status),
       h('label', { class: 'field' }, h('span', {}, 'Nome del posto'), place),
       h('fieldset', { class: 'rating-input' }, h('legend', {}, 'Voto al bagno'),
-        h('div', {}, [1, 2, 3, 4, 5].map((n) =>
+        h('div', { class: 'poops' }, Array.from({ length: 10 }, (_, i) => i + 1).map((n) =>
           h('label', {},
-            h('input', { type: 'radio', name: 'rating', value: n, required: true, checked: existing?.rating === n }),
-            icon('poop'), h('span', { class: 'sr' }, `${n} su 5`))))),
+            h('input', { type: 'radio', name: 'rating', value: n, required: true, checked: Math.floor(existing?.rating ?? 0) === n }),
+            icon('poop'), h('span', { class: 'sr' }, `${n} su 10`)))),
+        h('div', { class: 'rating-row' }, h('label', {}, half, 'più mezzo punto'), ratingOut)),
       h('label', { class: 'field' }, h('span', {}, 'Quando'),
         h('input', { type: 'date', name: 'visited_on', required: true, max: today(), value: existing?.visited_on ?? today() })),
       h('label', { class: 'field' }, h('span', {}, 'Note (facoltative)'),
         h('textarea', { name: 'notes', rows: 3, maxlength: 2000, value: existing?.notes ?? '' })),
       errorEl, submit);
+
+    showRating();
 
     const heading = existing ? 'Modifica sganga' : 'Nuova sganga';
     const dialog = openDialog('sheet form-sheet', heading, [
@@ -279,13 +306,15 @@ export function appScreen({ backend, user, members, items }) {
 
   // --- storico ---
   const resultsEl = h('div', {});
-  const memberSelect = h('select', { name: 'userId' });
-  function renderMemberOptions() {
-    memberSelect.replaceChildren(
+  const authorSelect = h('select', { name: 'author' });
+  function renderAuthorOptions() {
+    authorSelect.replaceChildren(
       h('option', { value: '' }, 'Tutti'),
-      ...members.map((m) => h('option', { value: m.id }, m.username)),
+      ...authors.map((a) => h('option', { value: a.key }, a.name)),
     );
-    memberSelect.value = filters.userId;
+    // Un nome importato sparisce quando viene collegato a un account.
+    if (!authors.some((a) => a.key === filters.author)) filters.author = '';
+    authorSelect.value = filters.author;
   }
   const option = (value, text) => h('option', { value }, text);
   const labelled = (text, control, cls = '') => h('label', { class: `field ${cls}` }, h('span', {}, text), control);
@@ -296,8 +325,8 @@ export function appScreen({ backend, user, members, items }) {
     onreset: () => setTimeout(updateFilters),
   },
     labelled('Cerca', h('input', { type: 'search', name: 'q', placeholder: 'Posto o note' }), 'wide'),
-    labelled('Chi', memberSelect),
-    labelled('Voto minimo', h('select', { name: 'minRating' }, option(0, 'Qualsiasi'), [2, 3, 4].map((n) => option(n, `Da ${n} in su`)), option(5, 'Solo 5'))),
+    labelled('Chi', authorSelect),
+    labelled('Voto minimo', h('select', { name: 'minRating' }, option(0, 'Qualsiasi'), [5, 6, 7, 8, 9].map((n) => option(n, `Da ${n} in su`)), option(10, 'Solo 10'))),
     labelled('Dal', h('input', { type: 'date', name: 'from' })),
     labelled('Al', h('input', { type: 'date', name: 'to' })),
     labelled('Ordina', h('select', { name: 'sort' }, option('recent', 'Più recenti'), option('oldest', 'Più vecchie'), option('best', 'Voto più alto'), option('worst', 'Voto più basso'))),
@@ -320,7 +349,7 @@ export function appScreen({ backend, user, members, items }) {
         ? h('ul', { class: 'list' }, found.map((s) =>
             h('li', {}, h('button', { onclick: () => openDetail(s.id) },
               h('span', { class: 'list-main' }, h('strong', {}, s.place), ratingView(s.rating)),
-              h('span', { class: 'meta' }, authorTag(s.user_id), h('time', { datetime: s.visited_on }, formatDate(s.visited_on))),
+              h('span', { class: 'meta' }, authorTag(authorKey(s)), h('time', { datetime: s.visited_on }, formatDate(s.visited_on))),
               s.notes && h('span', { class: 'list-notes' }, s.notes)))))
         : h('p', { class: 'empty' }, items.length ? 'Nessuna sganga corrisponde ai filtri.' : 'Ancora nessuna sganga. Aggiungi la prima con il tasto +.'),
     );
@@ -330,7 +359,6 @@ export function appScreen({ backend, user, members, items }) {
     el,
     ready() {
       mainMap = createMainMap(mapEl, openDetail);
-      renderMemberOptions();
       refresh();
       navigate();
       addEventListener('hashchange', navigate);

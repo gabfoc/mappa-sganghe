@@ -50,7 +50,7 @@ button:disabled { opacity: .55; cursor: progress; }
 .round:hover { background: rgb(0 0 0 / .1); }
 .field { display: grid; gap: .3rem; min-width: 0; }
 .field > span, legend { font-weight: 600; font-size: .9375rem; }
-input:not([type=radio]), select, textarea {
+input:not([type=radio], [type=checkbox]), select, textarea {
   width: 100%; min-width: 0; min-height: 46px; padding: .55rem .75rem;
   background: var(--white); border: 1px solid #8b9a93; border-radius: var(--radius);
 }
@@ -120,9 +120,9 @@ dialog::backdrop { background: rgb(10 30 25 / .45); }
 .author i { width: .8em; height: .8em; border-radius: 50%; flex: none; }
 .meta { display: flex; flex-wrap: wrap; gap: .1rem 1rem; }
 .meta time { color: var(--muted); }
-.rating { display: inline-flex; flex: none; }
-.rating span { color: #c5cec9; }
-.rating .on { color: var(--brown); }
+.rating { display: inline-flex; align-items: center; flex: none; gap: .1rem; color: var(--muted); }
+.rating .icon { color: var(--brown); margin-right: .2rem; }
+.rating b { color: var(--ink); font-size: 1.125rem; }
 
 /* modulo */
 .search { display: flex; gap: .5rem; }
@@ -134,12 +134,16 @@ dialog::backdrop { background: rgb(10 30 25 / .45); }
 .results button { width: 100%; text-align: left; background: none; border: 0; padding: .7rem .75rem; min-height: 44px; }
 .results button:hover { background: #e2eae5; }
 .picker { height: 220px; border-radius: var(--radius); z-index: 0; }
-.rating-input div { display: flex; }
-.rating-input label { cursor: pointer; padding: .2rem; color: var(--brown); border-radius: 8px; position: relative; }
-.rating-input label .icon { width: 42px; height: 42px; }
-.rating-input input { position: absolute; opacity: 0; inset: 0; margin: 0; }
-.rating-input label:has(:focus-visible) { outline: 3px solid #e09a2b; }
-.rating-input label:has(:checked) ~ label, .rating-input div:not(:has(:checked)) label { color: #a9b5af; }
+.poops { display: grid; grid-template-columns: repeat(10, 1fr); max-width: 420px; }
+.poops label { cursor: pointer; color: var(--brown); border-radius: 8px; position: relative; display: grid; place-items: center; height: 46px; }
+.poops .icon { width: 100%; height: auto; max-width: 38px; }
+.poops input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.poops label:has(:focus-visible) { outline: 3px solid #e09a2b; }
+.poops label:has(:checked) ~ label, .poops:not(:has(:checked)) label { color: #a9b5af; }
+.rating-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.rating-row label { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; cursor: pointer; }
+.rating-row input { width: 20px; height: 20px; accent-color: var(--brown); }
+.rating-row output { font-weight: 700; font-size: 1.25rem; }
 
 /* storico */
 .history { position: absolute; inset: 0; overflow-y: auto; padding: 1rem 1rem 7rem; }
@@ -153,7 +157,6 @@ dialog::backdrop { background: rgb(10 30 25 / .45); }
 .list button:hover { background: #e7eeea; }
 .list-main { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
 .list-main strong { font-size: 1.125rem; overflow-wrap: anywhere; min-width: 0; }
-.list-main .icon { width: 1.25em; height: 1.25em; }
 .list-notes { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { padding: 2rem 0; }
 

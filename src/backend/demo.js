@@ -1,5 +1,5 @@
 // Backend finto per provare il sito senza Supabase: tutto resta in questo browser.
-const KEY = 'mappa-sganghe-demo';
+const KEY = 'mappa-sganghe-demo-2';
 
 const MEMBERS = [
   { id: 'demo-1', username: 'Esempio Uno', created_at: '2025-01-01' },
@@ -9,11 +9,12 @@ const row = (n, user_id, place, lat, lng, rating, visited_on, notes) => ({
   id: `demo-s${n}`, user_id, place, lat, lng, rating, visited_on, notes, created_at: `${visited_on}T12:00:00Z`,
 });
 const SEED = [
-  row(1, 'demo-1', 'Bar in centro', 43.7696, 11.2558, 4, '2026-05-02', 'Pulito, sapone buono. Chiedere la chiave al banco.'),
-  row(2, 'demo-2', 'Area di servizio', 44.4949, 11.3426, 1, '2026-06-18', 'Niente carta. Portarsela da casa.'),
-  row(3, 'demo-1', 'Rifugio in quota', 46.4102, 11.844, 5, '2026-08-11', 'Vista sulle montagne dalla finestrella.'),
-  row(4, 'demo-2', 'Museo', 48.8606, 2.3376, 3, '2025-10-04', 'Venti minuti di fila.'),
-  row(5, 'demo-1', 'Stazione', 35.6812, 139.7671, 5, '2025-04-21', 'Tavoletta riscaldata.'),
+  row(1, 'demo-1', 'Bar in centro', 43.7696, 11.2558, 7.5, '2026-05-02', 'Pulito, sapone buono. Chiedere la chiave al banco.'),
+  row(2, 'demo-2', 'Area di servizio', 44.4949, 11.3426, 3, '2026-06-18', 'Niente carta. Portarsela da casa.'),
+  row(3, 'demo-1', 'Rifugio in quota', 46.4102, 11.844, 9.5, '2026-08-11', 'Vista sulle montagne dalla finestrella.'),
+  row(4, 'demo-2', 'Museo', 48.8606, 2.3376, 6, '2025-10-04', 'Venti minuti di fila.'),
+  row(5, 'demo-1', 'Stazione', 35.6812, 139.7671, 10, '2025-04-21', 'Tavoletta riscaldata.'),
+  { ...row(6, null, 'Punto sulla mappa', 41.9028, 12.4964, null, '2024-07-14', ''), author_name: 'Importato da Maps' },
 ];
 
 export function createBackend() {
