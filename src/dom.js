@@ -14,8 +14,8 @@ export function h(tag, props = {}, ...children) {
 
 const PATHS = {
   poop: '<path fill="currentColor" d="M12 3c1 2 4 2.5 4 5 0 .7-.2 1.2-.5 1.6 1.8.3 3 1.5 3 3.2 0 .7-.2 1.3-.6 1.8 1.9.3 3.1 1.6 3.1 3.2 0 1.9-1.5 3.2-3.6 3.2H6.6C4.5 21 3 19.7 3 17.8c0-1.6 1.2-2.9 3.1-3.2-.4-.5-.6-1.1-.6-1.8 0-1.7 1.3-3 3.2-3.2C8.2 9.1 8 8.6 8 8c0-2 4-2.2 4-5z"/>',
-  // Pannello con la colonna a sinistra: è da lì che si apre il menu.
-  menu: '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M9.5 4.5v15M5.8 8.5h1M5.8 12h1"/>',
+  // Pannello con la colonna a destra: è da lì che si apre il menu.
+  menu: '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M14.5 4.5v15M17.2 8.5h1M17.2 12h1"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   // Il simbolo del sito con un + dentro.
   add: '<path class="shape" stroke-linejoin="round" d="M12 3c1 2 4 2.5 4 5 0 .7-.2 1.2-.5 1.6 1.8.3 3 1.5 3 3.2 0 .7-.2 1.3-.6 1.8 1.9.3 3.1 1.6 3.1 3.2 0 1.9-1.5 3.2-3.6 3.2H6.6C4.5 21 3 19.7 3 17.8c0-1.6 1.2-2.9 3.1-3.2-.4-.5-.6-1.1-.6-1.8 0-1.7 1.3-3 3.2-3.2C8.2 9.1 8 8.6 8 8c0-2 4-2.2 4-5z"/><path d="M12 12.2v6M9 15.2h6"/>',
