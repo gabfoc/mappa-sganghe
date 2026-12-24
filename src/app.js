@@ -52,35 +52,63 @@ export function appScreen({ backend, user, members, items, onClaim }) {
   );
   let mainMap;
 
-  // --- filtro della mappa per persona ---
+  // --- filtro della mappa: una persona oppure le novità, mai insieme ---
   let mapAuthor = ''; // vuoto: tutti
-  const mapItems = () => (mapAuthor ? items.filter((s) => authorKey(s) === mapAuthor) : items);
+  let mapNews = null; // id delle novità da mostrare
+  const mapItems = () => {
+    if (mapNews) return items.filter((s) => mapNews.has(s.id));
+    return mapAuthor ? items.filter((s) => authorKey(s) === mapAuthor) : items;
+  };
   const mapFilter = h('div', { class: 'map-filter', role: 'status', hidden: true });
   mapEl.after(mapFilter);
   function renderMap() {
     // Un profilo importato sparisce quando qualcuno lo collega al proprio account.
     if (!authors.some((a) => a.key === mapAuthor)) mapAuthor = '';
+    if (mapNews && !mapItems().length) mapNews = null; // eliminate nel frattempo
     const shown = mapItems();
     mainMap.render(shown, (s) => ({ color: author(authorKey(s)).color, label: `${s.place}, ${author(authorKey(s)).name}` }));
-    mapFilter.hidden = !mapAuthor || route !== 'mappa';
+    showMapFilter();
     mapFilter.replaceChildren(
-      ...(mapAuthor
+      ...(mapNews
+        ? [
+            h('b', {}, shown.length === 1 ? '1 novità' : `${shown.length} novità`),
+            h('button', { class: 'primary', onclick: () => filterMap('') }, 'Mostra tutte'),
+          ]
+        : mapAuthor
         ? [
             h('span', {}, authorTag(mapAuthor), h('span', { class: 'hint' }, count(shown.length))),
             h('button', { class: 'round', 'aria-label': 'Mostra tutti', title: 'Mostra tutti', onclick: () => filterMap('') }, icon('close')),
           ]
         : []));
   }
-  function filterMap(key) {
-    mapAuthor = key;
+  function showMapFilter() {
+    mapFilter.hidden = !(mapAuthor || mapNews) || route !== 'mappa';
+  }
+  function openMap() {
     if (location.hash !== '#/') location.hash = '#/';
     navigate();
     renderMap();
+  }
+  function filterMap(key) {
+    mapAuthor = key;
+    mapNews = null;
+    openMap();
     mainMap.fit(mapItems());
+  }
+  // Una novità sola: ci si va sopra. Più di una: il mondo con solo quelle.
+  function showNewsOnMap(news) {
+    mapAuthor = '';
+    mapNews = new Set(news.map((s) => s.id));
+    openMap();
+    if (news.length === 1) mainMap.focus(news[0]);
+    else mainMap.world(news[0]);
   }
   // Porta la mappa su una sganga, togliendo il filtro se la nasconderebbe.
   function focusOnMap(s) {
-    if (mapAuthor && authorKey(s) !== mapAuthor) mapAuthor = '';
+    if (!mapItems().some((i) => i.id === s.id)) {
+      mapAuthor = '';
+      mapNews = null;
+    }
     renderMap();
     mainMap.focus(s);
   }
@@ -110,7 +138,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     statsEl.hidden = route !== 'statistiche';
     renderStats();
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
-    mapFilter.hidden = !mapAuthor || route !== 'mappa';
+    showMapFilter();
     pushPrompt.hidden = route !== 'mappa' || !pushPrompt.hasChildNodes() || Boolean(localStorage.getItem(PROMPT_KEY));
     if (route === 'mappa') mainMap.map.invalidateSize();
   }
@@ -150,7 +178,8 @@ export function appScreen({ backend, user, members, items, onClaim }) {
         h('button', { class: 'round', 'aria-label': 'Chiudi', onclick: close }, icon('close'))),
       h('p', {}, news.length === 1 ? 'C’è 1 nuova sganga dall’ultima visita.' : `Ci sono ${news.length} nuove sganghe dall’ultima visita.`),
       h('ul', { class: 'list' }, news.map(listRow)),
-      h('button', { class: 'primary', onclick: close }, 'Vai alla mappa'),
+      h('button', { class: 'primary', onclick: () => { close(); showNewsOnMap(news); } },
+        news.length === 1 ? 'Vedila sulla mappa' : 'Vedile sulla mappa'),
     ], () => {
       // Segna come viste quelle mostrate, non "adesso": così non se ne perde nessuna.
       lastSeen = arrivedAt(news[0]);
@@ -218,7 +247,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       h('a', { href, onclick: close, 'aria-current': route === name ? 'page' : null }, text);
     const authorRow = (key, label, total) =>
       h('li', {}, h('button', {
-        'aria-pressed': String(mapAuthor === key),
+        'aria-pressed': String(!mapNews && mapAuthor === key),
         onclick: () => { close(); filterMap(key); },
       }, label, h('span', {}, total)));
     // Dal più prolifico; a parità, in ordine alfabetico.

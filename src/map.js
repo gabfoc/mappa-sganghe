@@ -86,6 +86,8 @@ export function createMainMap(el, onSelect) {
       }
     },
     fit,
+    // Tutto il mondo, centrato su una sganga.
+    world: (s) => map.setView([s.lat, s.lng], map.getMinZoom(), { animate: false }),
     focus: (s) => map.setView([s.lat, s.lng], 17, { animate: false }),
   };
 }

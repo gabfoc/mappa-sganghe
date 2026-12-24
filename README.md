@@ -8,7 +8,7 @@ La mappa privata del gruppo: ognuno segna dove l'ha fatta, dà un voto al bagno 
 - Tasto **+** per aggiungere: GPS, ricerca indirizzo o tocco sulla mappa, più voto, data e note.
 - Statistiche per persona: in quanti paesi diversi, e quali.
 - Storico con filtri per testo, persona, voto e date.
-- Notifica a chi le ha attivate quando qualcuno aggiunge una sganga, e riepilogo delle novità dall'ultima visita.
+- Notifica a chi le ha attivate quando qualcuno aggiunge una sganga, e riepilogo delle novità dall'ultima visita, con la mappa delle sole novità.
 - Ognuno può modificare ed eliminare solo le proprie sganghe.
 
 ## Provarlo sul computer
