@@ -1,6 +1,6 @@
 import { h, icon, toast, openDialog, withBusy } from './dom.js';
 import { createMainMap, createPicker, memberColor } from './map.js';
-import { applyFilters, authorKey, EMPTY_FILTERS, formatDate, formatRating, importedAuthors, newsSince, today } from './filters.js';
+import { applyFilters, arrivedAt, authorKey, EMPTY_FILTERS, formatDate, formatRating, importedAuthors, newsSince, today } from './filters.js';
 import { disablePush, enablePush, pushState, syncPush } from './push.js';
 import { currentPosition, placeNameAt, searchPlaces } from './geo.js';
 
@@ -153,7 +153,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       h('button', { class: 'primary', onclick: close }, 'Vai alla mappa'),
     ], () => {
       // Segna come viste quelle mostrate, non "adesso": così non se ne perde nessuna.
-      lastSeen = news[0].created_at;
+      lastSeen = arrivedAt(news[0]);
       backend.markSeen(lastSeen).catch(console.error);
     });
   }

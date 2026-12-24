@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessage, isPushEndpoint } from '../api/notify.js';
+import { buildMessage, isPushEndpoint } from '../server/push.js';
 
 test('testo della notifica', () => {
   assert.deepEqual(buildMessage('x', { author: 'Gigi', place: 'Bar', rating: 7.5 }), {

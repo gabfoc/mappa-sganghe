@@ -64,8 +64,7 @@ Con il link di condivisione della lista:
 node scripts/import-google-list.mjs "https://maps.app.goo.gl/..." > importa-lista.sql
 ```
 
-Incolla il contenuto di `importa-lista.sql` nel SQL Editor. Si può ripetere: aggiunge solo i posti che mancano
-(compresi quelli eliminati dal sito, se sono ancora nella lista).
+Incolla il contenuto di `importa-lista.sql` nel SQL Editor. Si può ripetere: aggiunge solo i posti nuovi.
 Il file contiene nomi e posizioni reali, quindi resta fuori dal repository.
 
 - La data è quella in cui il posto è stato aggiunto alla lista.
@@ -78,6 +77,19 @@ Se qualcuno sceglie il profilo sbagliato, annulla la scelta dal SQL Editor: alla
 ```sql
 select public.release_imported('nomeutente');
 ```
+
+#### Sincronizzazione giornaliera
+
+Il sito può aggiungere da solo i pin nuovi della lista, una volta al giorno. Su Vercel aggiungi due variabili e ripubblica:
+
+- `GOOGLE_LIST_URL`: il link di condivisione della lista
+- `CRON_SECRET`: il valore `cron_secret` mostrato alla fine di `schema.sql`. Per rileggerlo: `select sync_secret from public.settings;`
+
+L'orario è in `vercel.json`, in UTC: `0 11 * * *` sono le 12 in Italia d'inverno e le 13 d'estate, e con il piano gratuito
+può partire in qualsiasi momento di quell'ora. Per avviarla a mano: su Vercel, **Settings → Cron Jobs → Run**.
+
+Vale in una sola direzione e solo per i pin nuovi: le modifiche e le eliminazioni fatte su Google Maps non arrivano sul sito.
+Un pin eliminato dal sito non ritorna.
 
 La lista viene letta da un indirizzo non documentato di Google, che potrebbe cambiare senza preavviso.
 
@@ -120,6 +132,7 @@ Per togliere una persona e tutte le sue sganghe, eliminala da **Authentication �
 | `src/auth.js` | accesso, registrazione, codice invito, password |
 | `src/map.js`, `src/geo.js` | Leaflet, GPS e ricerca indirizzi |
 | `src/push.js`, `public/sw.js`, `api/notify.js` | notifiche: attivazione, ricezione, invio |
+| `api/sync.js`, `scripts/google-list.js` | lettura della lista di Google Maps |
 | `src/stats.js` | statistiche; i confini dei paesi vengono da country-coder |
 | `src/filters.js` | filtri dello storico (test con `npm test`) |
 | `src/backend/` | Supabase e modalità demo, con la stessa interfaccia |
