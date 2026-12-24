@@ -36,6 +36,10 @@ export function createMainMap(el, onSelect) {
       L.divIcon({ className: 'cluster', html: `<span>${c.getChildCount()}</span>`, iconSize: [44, 44] }),
   }).addTo(map);
   let fitted = false;
+  const fit = (items) => {
+    if (!items.length) return;
+    map.fitBounds(L.latLngBounds(items.map((s) => [s.lat, s.lng])), { padding: [60, 60], maxZoom: 13, animate: false });
+  };
 
   return {
     map,
@@ -50,10 +54,11 @@ export function createMainMap(el, onSelect) {
         }),
       );
       if (!fitted && items.length) {
-        map.fitBounds(L.latLngBounds(items.map((s) => [s.lat, s.lng])), { padding: [60, 60], maxZoom: 13, animate: false });
+        fit(items);
         fitted = true;
       }
     },
+    fit,
     focus: (s) => map.setView([s.lat, s.lng], 17, { animate: false }),
   };
 }

@@ -4,6 +4,7 @@ La mappa privata del gruppo: ognuno segna dove l'ha fatta, dà un voto al bagno 
 
 - Accesso con email e password, e volendo con Google. Per entrare serve un codice invito.
 - Mappa del mondo con i pin di tutti, un colore per persona. Toccando un pin si aprono i dettagli.
+- Dal menu, toccando un nome, la mappa mostra solo le sganghe di quella persona.
 - Tasto **+** per aggiungere: GPS, ricerca indirizzo o tocco sulla mappa, più voto, data e note.
 - Storico con filtri per testo, persona, voto e date.
 - Notifica a chi le ha attivate quando qualcuno aggiunge una sganga, e riepilogo delle novità dall'ultima visita.

@@ -48,6 +48,39 @@ export function appScreen({ backend, user, members, items, onClaim }) {
   );
   let mainMap;
 
+  // --- filtro della mappa per persona ---
+  let mapAuthor = ''; // vuoto: tutti
+  const mapItems = () => (mapAuthor ? items.filter((s) => authorKey(s) === mapAuthor) : items);
+  const mapFilter = h('div', { class: 'map-filter', role: 'status', hidden: true });
+  mapEl.after(mapFilter);
+  function renderMap() {
+    // Un profilo importato sparisce quando qualcuno lo collega al proprio account.
+    if (!authors.some((a) => a.key === mapAuthor)) mapAuthor = '';
+    const shown = mapItems();
+    mainMap.render(shown, (s) => ({ color: author(authorKey(s)).color, label: `${s.place}, ${author(authorKey(s)).name}` }));
+    mapFilter.hidden = !mapAuthor || route !== 'mappa';
+    mapFilter.replaceChildren(
+      ...(mapAuthor
+        ? [
+            h('span', {}, authorTag(mapAuthor), h('span', { class: 'hint' }, count(shown.length))),
+            h('button', { class: 'round', 'aria-label': 'Mostra tutti', title: 'Mostra tutti', onclick: () => filterMap('') }, icon('close')),
+          ]
+        : []));
+  }
+  function filterMap(key) {
+    mapAuthor = key;
+    if (location.hash !== '#/') location.hash = '#/';
+    navigate();
+    renderMap();
+    mainMap.fit(mapItems());
+  }
+  // Porta la mappa su una sganga, togliendo il filtro se la nasconderebbe.
+  function focusOnMap(s) {
+    if (mapAuthor && authorKey(s) !== mapAuthor) mapAuthor = '';
+    renderMap();
+    mainMap.focus(s);
+  }
+
   // Riga di una sganga, usata nello storico e nelle novità.
   const listRow = (s) =>
     h('li', {}, h('button', { onclick: () => openDetail(s.id, true) },
@@ -59,7 +92,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     updateAuthors();
     renderAuthorOptions();
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
-    mainMap.render(items, (s) => ({ color: author(authorKey(s)).color, label: `${s.place}, ${author(authorKey(s)).name}` }));
+    renderMap();
     renderResults();
   }
 
@@ -69,6 +102,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     mapEl.hidden = route !== 'mappa';
     historyEl.hidden = route !== 'storico';
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
+    mapFilter.hidden = !mapAuthor || route !== 'mappa';
     pushPrompt.hidden = route !== 'mappa' || !pushPrompt.hasChildNodes() || Boolean(localStorage.getItem(PROMPT_KEY));
     if (route === 'mappa') mainMap.map.invalidateSize();
   }
@@ -174,14 +208,20 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     const close = () => dialog.close();
     const link = (href, text, name) =>
       h('a', { href, onclick: close, 'aria-current': route === name ? 'page' : null }, text);
+    const authorRow = (key, label, total) =>
+      h('li', {}, h('button', {
+        'aria-pressed': String(mapAuthor === key),
+        onclick: () => { close(); filterMap(key); },
+      }, label, h('span', {}, total)));
     const dialog = openDialog('drawer', 'Menu', [
       h('div', { class: 'drawer-head' },
         h('strong', {}, author(user.id).name),
         h('button', { class: 'round', 'aria-label': 'Chiudi il menu', onclick: close }, icon('close'))),
       h('nav', {}, link('#/', 'Mappa', 'mappa'), link('#/storico', 'Storico', 'storico')),
-      h('h2', {}, 'Il gruppo'),
+      h('div', {}, h('h2', {}, 'Il gruppo'), h('p', { class: 'hint' }, 'Tocca un nome per vedere solo le sue sulla mappa.')),
       h('ul', { class: 'members' },
-        authors.map(({ key }) => h('li', {}, authorTag(key), h('span', {}, items.filter((s) => authorKey(s) === key).length)))),
+        authorRow('', 'Tutti', items.length),
+        authors.map(({ key }) => authorRow(key, authorTag(key), items.filter((s) => authorKey(s) === key).length))),
       pushMenu,
       // Per chi all'inizio ha risposto "nessuno di questi" e ci ripensa.
       members.find((m) => m.id === user.id)?.claimed_author === null && importedAuthors(items).length > 0 &&
@@ -210,7 +250,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
             document.querySelectorAll('dialog').forEach((d) => d.close());
             location.hash = '#/';
             navigate();
-            mainMap.focus(s);
+            focusOnMap(s);
           },
         }, 'Vedi sulla mappa'),
       h('a', {
@@ -355,18 +395,19 @@ export function appScreen({ backend, user, members, items, onClaim }) {
           return;
         }
         withBusy(submit, errorEl, async () => {
+          let saved;
           if (existing) {
-            const saved = await backend.update(existing.id, values);
+            saved = await backend.update(existing.id, values);
             items = items.map((i) => (i.id === saved.id ? saved : i));
           } else {
-            const created = await backend.create(values);
-            items = [...items, created];
+            saved = await backend.create(values);
+            items = [...items, saved];
             // In sottofondo: se le notifiche falliscono, la sganga è comunque salvata.
-            backend.notify(created.id).catch(console.error);
+            backend.notify(saved.id).catch(console.error);
           }
           dialog.close();
           refresh();
-          if (route === 'mappa') mainMap.focus(values);
+          if (route === 'mappa') focusOnMap(saved);
           toast(existing ? 'Modifiche salvate.' : 'Sganga aggiunta.');
         });
       },
