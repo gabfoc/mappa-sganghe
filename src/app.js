@@ -40,11 +40,12 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     'div',
     { class: 'app' },
     h('header', { class: 'topbar' },
-      h('button', { class: 'round', 'aria-label': 'Apri il menu', onclick: openMenu }, icon('menu')),
+      h('a', { class: 'logo', href: '#/', 'aria-label': 'Vai alla mappa' }, icon('poop')),
       title,
-      backend.demo && h('span', { class: 'demo-tag' }, 'Demo')),
+      backend.demo && h('span', { class: 'demo-tag' }, 'Demo'),
+      h('button', { class: 'round', 'aria-label': 'Apri il menu', title: 'Menu', onclick: openMenu }, icon('menu'))),
     h('main', {}, mapEl, emptyMap, historyEl),
-    h('button', { class: 'fab', 'aria-label': 'Aggiungi una sganga', title: 'Aggiungi una sganga', onclick: () => openForm() }, icon('plus')),
+    h('button', { class: 'fab', 'aria-label': 'Aggiungi una sganga', title: 'Aggiungi una sganga', onclick: () => openForm() }, icon('add')),
   );
   let mainMap;
 

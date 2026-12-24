@@ -11,15 +11,17 @@
   --brown-dark: #6d3210;
   --red: #ab1f2d;
   --radius: 10px;
+  --bar-curve: 20px;
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.45;
   color: var(--ink);
-  background: var(--porcelain);
+  /* Verde anche dietro la pagina: su iPhone iOS lo usa per la zona dell'orologio. */
+  background: var(--green);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; }
+body { margin: 0; background: var(--green); }
 h1, h2, p, ul { margin: 0; }
 h1, h2 { line-height: 1.15; text-wrap: balance; }
 ul { padding: 0; list-style: none; }
@@ -60,7 +62,7 @@ legend { padding: 0; margin-bottom: .4rem; }
 form { display: grid; gap: 1rem; }
 
 /* accesso */
-.splash { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1rem; text-align: center; color: var(--green); }
+.splash { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1rem; text-align: center; color: var(--green); background: var(--porcelain); }
 .splash > .icon { width: 64px; height: 64px; }
 .auth { min-height: 100dvh; background: var(--green); display: grid; align-content: center; justify-items: center; gap: 1.5rem; padding: 1.5rem 1rem; }
 .auth-brand { display: flex; align-items: center; gap: .6rem; color: var(--white); }
@@ -81,26 +83,37 @@ form { display: grid; gap: 1rem; }
 
 /* schermata principale */
 .app { height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
-.topbar { display: flex; align-items: center; gap: .5rem; padding: .4rem .75rem; padding-top: max(.4rem, env(safe-area-inset-top)); background: var(--green); color: var(--white); }
+.topbar {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: .7rem;
+  padding: max(.55rem, env(safe-area-inset-top)) .6rem .55rem .85rem;
+  background: var(--green); color: var(--white);
+  border-radius: 0 0 var(--bar-curve) var(--bar-curve); box-shadow: 0 3px 14px rgb(0 0 0 / .28);
+}
+.logo { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--white); color: var(--brown); }
+.logo .icon { width: 29px; height: 29px; margin-top: -2px; }
+.topbar h1 { flex: 1; min-width: 0; font-size: 1.4375rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .round .icon { width: 28px; height: 28px; }
 .topbar .round:hover { background: rgb(255 255 255 / .15); }
-.topbar h1 { font-size: 1.25rem; font-weight: 700; }
-.demo-tag { margin-left: auto; background: #fbe9c6; color: var(--ink); border-radius: 6px; padding: .1rem .5rem; font-size: .8125rem; font-weight: 600; }
-.app > main { position: relative; min-height: 0; }
+.demo-tag { background: #fbe9c6; color: var(--ink); border-radius: 6px; padding: .1rem .5rem; font-size: .8125rem; font-weight: 600; }
+/* La mappa passa sotto gli angoli arrotondati della barra. */
+.app > main { position: relative; min-height: 0; margin-top: calc(-1 * var(--bar-curve)); background: var(--porcelain); }
 .map { position: absolute; inset: 0; z-index: 0; }
 .leaflet-container { font: inherit; background: #cfdedb; }
-.map-empty { position: absolute; z-index: 1; top: 1rem; left: 1rem; right: 1rem; margin: auto; width: fit-content; background: var(--white); padding: .7rem 1rem; border-radius: var(--radius); box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
-.push-prompt { position: absolute; z-index: 1; top: .75rem; left: .75rem; right: .75rem; max-width: 420px; margin-inline: auto; display: grid; gap: .75rem; background: var(--white); padding: 1rem; border-radius: 14px; box-shadow: 0 3px 14px rgb(0 0 0 / .25); }
+.map-empty { position: absolute; z-index: 1; top: calc(1rem + var(--bar-curve)); left: 1rem; right: 1rem; margin: auto; width: fit-content; background: var(--white); padding: .7rem 1rem; border-radius: var(--radius); box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.push-prompt { position: absolute; z-index: 1; top: calc(.75rem + var(--bar-curve)); left: .75rem; right: .75rem; max-width: 420px; margin-inline: auto; display: grid; gap: .75rem; background: var(--white); padding: 1rem; border-radius: 14px; box-shadow: 0 3px 14px rgb(0 0 0 / .25); }
 .push-prompt:not([hidden]) + .map-empty { top: auto; bottom: 7rem; }
 .map-filter { position: absolute; z-index: 1; left: .75rem; bottom: calc(1.75rem + env(safe-area-inset-bottom)); max-width: calc(100% - 7rem); display: flex; align-items: center; gap: .25rem; padding: .25rem .25rem .25rem 1rem; min-height: 56px; background: var(--white); border-radius: 28px; box-shadow: 0 3px 14px rgb(0 0 0 / .3); }
 .map-filter > span { display: grid; min-width: 0; line-height: 1.25; }
 .push-menu { display: grid; }
 .fab {
-  position: fixed; z-index: 2; right: max(1.1rem, env(safe-area-inset-right)); bottom: calc(1.75rem + env(safe-area-inset-bottom));
-  width: 64px; height: 64px; display: grid; place-items: center; border: 0; border-radius: 50%;
-  background: var(--brown); color: var(--white); box-shadow: 0 4px 14px rgb(0 0 0 / .35);
+  position: fixed; z-index: 2; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1.75rem + env(safe-area-inset-bottom));
+  width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--white);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / .4)); transition: scale .15s;
 }
-.fab:hover { background: var(--brown-dark); }
-.fab .icon { width: 32px; height: 32px; }
+.fab .icon { width: 100%; height: 100%; overflow: visible; stroke-width: 1.9; }
+.fab .shape { fill: var(--brown); stroke-width: 1.3; }
+.fab:hover .shape { fill: var(--brown-dark); }
+.fab:active { scale: .92; }
 
 /* pin: goccia ruotata, punta nel punto esatto */
 .pin span { position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid var(--white); box-shadow: -2px 2px 5px rgb(0 0 0 / .35); display: grid; place-items: center; color: var(--white); }
@@ -162,7 +175,7 @@ dialog::backdrop { background: rgb(10 30 25 / .45); }
 .rating-row output { font-weight: 700; font-size: 1.25rem; }
 
 /* storico */
-.history { position: absolute; inset: 0; overflow-y: auto; padding: 1rem 1rem 7rem; }
+.history { position: absolute; inset: 0; overflow-y: auto; padding: calc(1rem + var(--bar-curve)) 1rem 7rem; }
 .history > * { max-width: 860px; margin-inline: auto; }
 .history summary { font-weight: 600; padding: .6rem 0; cursor: pointer; color: var(--green); }
 .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem; padding-bottom: 1rem; }

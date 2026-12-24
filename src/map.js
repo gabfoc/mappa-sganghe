@@ -18,7 +18,17 @@ export function pinIcon(color) {
 }
 
 export function createMap(el, options = {}) {
-  const map = L.map(el, { center: [30, 12], zoom: 2, minZoom: 0, zoomSnap: 0.5, worldCopyJump: true, zoomControl: false, ...options });
+  const map = L.map(el, { center: [30, 12], zoom: 2, zoomSnap: 0.5, worldCopyJump: true, zoomControl: false,
+    // Non si trascina oltre i poli; in orizzontale il mondo si ripete.
+    maxBounds: [[-85.05, -36000], [85.05, 36000]], maxBoundsViscosity: 1, ...options });
+  // Lo zoom minimo fa sì che il mondo riempia il riquadro in altezza, senza bande vuote.
+  // Dev'essere intero: con i decimali markercluster perde dei pin.
+  const fill = () => {
+    const { y } = map.getSize();
+    if (y) map.setMinZoom(Math.max(0, Math.ceil(Math.log2(y / 256))));
+  };
+  fill();
+  map.on('resize', fill);
   map.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -38,21 +48,38 @@ export function createMainMap(el, onSelect) {
   let fitted = false;
   const fit = (items) => {
     if (!items.length) return;
-    map.fitBounds(L.latLngBounds(items.map((s) => [s.lat, s.lng])), { padding: [60, 60], maxZoom: 13, animate: false });
+    const bounds = L.latLngBounds(items.map((s) => [s.lat, s.lng]));
+    const padding = L.point(60, 60);
+    const size = map.getSize().subtract(padding.multiplyBy(2));
+    const min = map.getMinZoom();
+    const span = map.project(bounds.getSouthEast(), min).subtract(map.project(bounds.getNorthWest(), min));
+    if (span.x <= size.x && span.y <= size.y) {
+      map.fitBounds(bounds, { padding, maxZoom: 13, animate: false });
+      return;
+    }
+    // Troppo sparse per vederle tutte: si parte da dove ce ne sono di più.
+    const middle = (key) => items.map((s) => s[key]).sort((a, b) => a - b)[Math.floor(items.length / 2)];
+    map.setView([middle('lat'), middle('lng')], min, { animate: false });
   };
+
+  let markers = [];
+  const draw = () => {
+    cluster.clearLayers();
+    cluster.addLayers(markers);
+  };
+  // I gruppi sono calcolati a partire dallo zoom minimo: se cambia vanno rifatti.
+  map.on('zoomlevelschange', draw);
 
   return {
     map,
     render(items, describe) {
-      cluster.clearLayers();
-      cluster.addLayers(
-        items.map((s) => {
-          const { color, label } = describe(s);
-          return L.marker([s.lat, s.lng], { icon: pinIcon(color), title: label, alt: label }).on('click', () =>
-            onSelect(s.id),
-          );
-        }),
-      );
+      markers = items.map((s) => {
+        const { color, label } = describe(s);
+        return L.marker([s.lat, s.lng], { icon: pinIcon(color), title: label, alt: label }).on('click', () =>
+          onSelect(s.id),
+        );
+      });
+      draw();
       if (!fitted && items.length) {
         fit(items);
         fitted = true;
