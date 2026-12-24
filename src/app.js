@@ -221,6 +221,10 @@ export function appScreen({ backend, user, members, items, onClaim }) {
         'aria-pressed': String(mapAuthor === key),
         onclick: () => { close(); filterMap(key); },
       }, label, h('span', {}, total)));
+    // Dal più prolifico; a parità, in ordine alfabetico.
+    const ranking = authors
+      .map((a) => ({ ...a, total: items.filter((s) => authorKey(s) === a.key).length }))
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'it'));
     const dialog = openDialog('drawer', 'Menu', [
       h('div', { class: 'drawer-head' },
         h('strong', {}, author(user.id).name),
@@ -229,7 +233,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       h('div', {}, h('h2', {}, 'Il gruppo'), h('p', { class: 'hint' }, 'Tocca un nome per vedere solo le sue sulla mappa.')),
       h('ul', { class: 'members' },
         authorRow('', 'Tutti', items.length),
-        authors.map(({ key }) => authorRow(key, authorTag(key), items.filter((s) => authorKey(s) === key).length))),
+        ranking.map(({ key, total }) => authorRow(key, authorTag(key), total))),
       pushMenu,
       // Per chi all'inizio ha risposto "nessuno di questi" e ci ripensa.
       members.find((m) => m.id === user.id)?.claimed_author === null && importedAuthors(items).length > 0 &&
