@@ -58,10 +58,16 @@ input:not([type=radio], [type=checkbox]), select, textarea {
   width: 100%; min-width: 0; min-height: 46px; padding: .55rem .75rem;
   background: var(--white); border: 1px solid #8b9a93; border-radius: var(--radius);
 }
+/* Solo iOS: lì il campo data ha una larghezza propria, che sporge dalla pagina.
+   Altrove toglierebbe l'icona del calendario. */
+@supports (-webkit-touch-callout: none) {
+  input[type=date] { -webkit-appearance: none; appearance: none; max-width: 100%; }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; }
+}
 textarea { resize: vertical; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .6rem; }
 legend { padding: 0; margin-bottom: .4rem; }
-form { display: grid; gap: 1rem; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
 /* accesso */
 .splash { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1rem; text-align: center; color: var(--green); background: var(--porcelain); }
@@ -127,7 +133,7 @@ form { display: grid; gap: 1rem; }
 .cluster span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--green); color: var(--white); border: 3px solid var(--white); font-weight: 700; font-size: 1rem; box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
 
 /* finestre */
-dialog { border: 0; padding: 1.25rem; color: inherit; background: var(--porcelain); max-width: none; max-height: none; overscroll-behavior: contain; }
+dialog { border: 0; padding: 1.25rem; color: inherit; background: var(--porcelain); max-width: none; max-height: none; overscroll-behavior: contain; overflow-x: hidden; touch-action: pan-y pinch-zoom; }
 dialog::backdrop { background: rgb(10 30 25 / .45); }
 .drawer { margin: 0 0 0 auto; width: min(300px, 85vw); height: 100dvh; padding-top: max(1rem, env(safe-area-inset-top)); }
 .drawer[open] { display: flex; flex-direction: column; gap: 1rem; animation: from-right .2s ease-out; }
@@ -145,7 +151,7 @@ dialog::backdrop { background: rgb(10 30 25 / .45); }
 .members button[aria-pressed=true] { background: #cfddd6; font-weight: 600; }
 .members button:focus-visible { outline-offset: -3px; }
 .sheet { margin: auto 0 0; width: 100%; max-height: 92dvh; overflow-y: auto; border-radius: 18px 18px 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-.sheet[open] { display: grid; gap: .9rem; animation: from-bottom .22s ease-out; }
+.sheet[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; animation: from-bottom .22s ease-out; }
 @keyframes from-right { from { transform: translateX(100%); } }
 @keyframes from-bottom { from { transform: translateY(40%); opacity: 0; } }
 .notes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.0625rem; max-height: 40dvh; overflow-y: auto; }
@@ -181,7 +187,7 @@ dialog::backdrop { background: rgb(10 30 25 / .45); }
 .rating-row output { font-weight: 700; font-size: 1.25rem; }
 
 /* storico */
-.page { position: absolute; inset: 0; overflow-y: auto; padding: calc(1rem + var(--bar-curve)) 1rem 7rem; }
+.page { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; touch-action: pan-y pinch-zoom; padding: calc(1rem + var(--bar-curve)) 1rem 7rem; }
 .page > * { max-width: 860px; margin-inline: auto; }
 .history summary { font-weight: 600; padding: .6rem 0; cursor: pointer; color: var(--green); }
 .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem; padding-bottom: 1rem; }
