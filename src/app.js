@@ -12,6 +12,8 @@ const ratingView = (n) =>
     : h('span', { class: 'rating', role: 'img', 'aria-label': `Voto ${formatRating(n)} su 10` },
         icon('poop'), h('b', {}, formatRating(n)), '/10');
 
+const PAGES = { mappa: 'Mappa Sganghe', storico: 'Storico', statistiche: 'Statistiche' };
+
 export function appScreen({ backend, user, members, items, onClaim }) {
   const filters = { ...EMPTY_FILTERS };
   let route;
@@ -34,7 +36,8 @@ export function appScreen({ backend, user, members, items, onClaim }) {
   // --- struttura ---
   const title = h('h1', {});
   const mapEl = h('div', { class: 'map', 'aria-label': 'Mappa delle sganghe' });
-  const historyEl = h('section', { class: 'history' });
+  const historyEl = h('section', { class: 'page history' });
+  const statsEl = h('section', { class: 'page' });
   const emptyMap = h('p', { class: 'map-empty' }, 'La mappa è vuota. Aggiungi la prima sganga con il tasto +.');
   const el = h(
     'div',
@@ -44,7 +47,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       title,
       backend.demo && h('span', { class: 'demo-tag' }, 'Demo'),
       h('button', { class: 'round', 'aria-label': 'Apri il menu', title: 'Menu', onclick: openMenu }, icon('menu'))),
-    h('main', {}, mapEl, emptyMap, historyEl),
+    h('main', {}, mapEl, emptyMap, historyEl, statsEl),
     h('button', { class: 'fab', 'aria-label': 'Aggiungi una sganga', title: 'Aggiungi una sganga', onclick: () => openForm() }, icon('add')),
   );
   let mainMap;
@@ -95,13 +98,17 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
     renderMap();
     renderResults();
+    renderStats();
   }
 
   function navigate() {
-    route = location.hash === '#/storico' ? 'storico' : 'mappa';
-    title.textContent = route === 'storico' ? 'Storico' : 'Mappa Sganghe';
+    const page = location.hash.replace('#/', '');
+    route = Object.hasOwn(PAGES, page) ? page : 'mappa';
+    title.textContent = PAGES[route];
     mapEl.hidden = route !== 'mappa';
     historyEl.hidden = route !== 'storico';
+    statsEl.hidden = route !== 'statistiche';
+    renderStats();
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
     mapFilter.hidden = !mapAuthor || route !== 'mappa';
     pushPrompt.hidden = route !== 'mappa' || !pushPrompt.hasChildNodes() || Boolean(localStorage.getItem(PROMPT_KEY));
@@ -218,7 +225,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       h('div', { class: 'drawer-head' },
         h('strong', {}, author(user.id).name),
         h('button', { class: 'round', 'aria-label': 'Chiudi il menu', onclick: close }, icon('close'))),
-      h('nav', {}, link('#/', 'Mappa', 'mappa'), link('#/storico', 'Storico', 'storico')),
+      h('nav', {}, link('#/', 'Mappa', 'mappa'), link('#/storico', 'Storico', 'storico'), link('#/statistiche', 'Statistiche', 'statistiche')),
       h('div', {}, h('h2', {}, 'Il gruppo'), h('p', { class: 'hint' }, 'Tocca un nome per vedere solo le sue sulla mappa.')),
       h('ul', { class: 'members' },
         authorRow('', 'Tutti', items.length),
@@ -447,6 +454,35 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       color: author(user.id).color,
       onPick: (p) => choose(p),
     });
+  }
+
+  // --- statistiche ---
+  async function renderStats() {
+    if (route !== 'statistiche') return;
+    let stats;
+    try {
+      if (!statsEl.hasChildNodes()) statsEl.replaceChildren(h('p', { class: 'hint' }, 'Un attimo…'));
+      stats = await import('./stats.js');
+    } catch (err) {
+      console.error(err);
+      statsEl.replaceChildren(
+        h('p', { class: 'empty' }, 'Le statistiche non si caricano. Controlla la connessione.'),
+        // Un modulo fallito non si può riscaricare senza ricaricare la pagina.
+        h('button', { class: 'secondary', onclick: () => location.reload() }, 'Riprova'));
+      return;
+    }
+    const rows = authors
+      .map((a) => ({ ...a, countries: stats.countriesOf(items.filter((s) => authorKey(s) === a.key)) }))
+      .sort((a, b) => b.countries.length - a.countries.length || a.name.localeCompare(b.name, 'it'));
+    statsEl.replaceChildren(
+      h('h2', {}, 'Paesi'),
+      h('p', { class: 'hint' }, 'In quanti Stati diversi ognuno ha lasciato il segno.'),
+      h('ul', { class: 'stats' }, rows.map((r) =>
+        h('li', {},
+          h('div', { class: 'stats-main' }, authorTag(r.key),
+            h('span', { class: 'stats-value' }, h('b', {}, r.countries.length), r.countries.length === 1 ? ' paese' : ' paesi')),
+          r.countries.length > 0 &&
+            h('p', { class: 'hint' }, r.countries.map((c) => `${c.name}\u00a0(${c.count})`).join(', '))))));
   }
 
   // --- storico ---

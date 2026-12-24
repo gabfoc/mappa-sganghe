@@ -6,6 +6,7 @@ La mappa privata del gruppo: ognuno segna dove l'ha fatta, dà un voto al bagno 
 - Mappa del mondo con i pin di tutti, un colore per persona. Toccando un pin si aprono i dettagli.
 - Dal menu, toccando un nome, la mappa mostra solo le sganghe di quella persona.
 - Tasto **+** per aggiungere: GPS, ricerca indirizzo o tocco sulla mappa, più voto, data e note.
+- Statistiche per persona: in quanti paesi diversi, e quali.
 - Storico con filtri per testo, persona, voto e date.
 - Notifica a chi le ha attivate quando qualcuno aggiunge una sganga, e riepilogo delle novità dall'ultima visita.
 - Ognuno può modificare ed eliminare solo le proprie sganghe.
@@ -119,6 +120,7 @@ Per togliere una persona e tutte le sue sganghe, eliminala da **Authentication �
 | `src/auth.js` | accesso, registrazione, codice invito, password |
 | `src/map.js`, `src/geo.js` | Leaflet, GPS e ricerca indirizzi |
 | `src/push.js`, `public/sw.js`, `api/notify.js` | notifiche: attivazione, ricezione, invio |
+| `src/stats.js` | statistiche; i confini dei paesi vengono da country-coder |
 | `src/filters.js` | filtri dello storico (test con `npm test`) |
 | `src/backend/` | Supabase e modalità demo, con la stessa interfaccia |
 | `supabase/schema.sql` | tabelle e regole di accesso, per chi parte da zero |
