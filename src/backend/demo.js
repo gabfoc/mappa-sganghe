@@ -64,6 +64,12 @@ export function createBackend() {
     },
     members: async () => [...state.members],
     list: async () => [...state.rows],
+    lastSeen: async () => state.lastSeen ?? '2026-06-01T00:00:00Z',
+    async markSeen(until) {
+      state.lastSeen = until;
+      save();
+    },
+    async notify() {},
     async create(values) {
       const item = { ...values, id: crypto.randomUUID(), user_id: state.user.id, created_at: new Date().toISOString() };
       state.rows.push(item);

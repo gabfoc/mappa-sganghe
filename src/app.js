@@ -1,6 +1,7 @@
 import { h, icon, toast, openDialog, withBusy } from './dom.js';
 import { createMainMap, createPicker, memberColor } from './map.js';
-import { applyFilters, authorKey, EMPTY_FILTERS, formatDate, formatRating, importedAuthors, today } from './filters.js';
+import { applyFilters, authorKey, EMPTY_FILTERS, formatDate, formatRating, importedAuthors, newsSince, today } from './filters.js';
+import { disablePush, enablePush, pushState, syncPush } from './push.js';
 import { currentPosition, placeNameAt, searchPlaces } from './geo.js';
 
 const count = (n) => (n === 1 ? '1 sganga' : `${n} sganghe`);
@@ -47,6 +48,13 @@ export function appScreen({ backend, user, members, items, onClaim }) {
   );
   let mainMap;
 
+  // Riga di una sganga, usata nello storico e nelle novità.
+  const listRow = (s) =>
+    h('li', {}, h('button', { onclick: () => openDetail(s.id, true) },
+      h('span', { class: 'list-main' }, h('strong', {}, s.place), ratingView(s.rating)),
+      h('span', { class: 'meta' }, authorTag(authorKey(s)), h('time', { datetime: s.visited_on }, formatDate(s.visited_on))),
+      s.notes && h('span', { class: 'list-notes' }, s.notes)));
+
   function refresh() {
     updateAuthors();
     renderAuthorOptions();
@@ -61,6 +69,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     mapEl.hidden = route !== 'mappa';
     historyEl.hidden = route !== 'storico';
     emptyMap.hidden = items.length > 0 || route !== 'mappa';
+    pushPrompt.hidden = route !== 'mappa' || !pushPrompt.hasChildNodes() || Boolean(localStorage.getItem(PROMPT_KEY));
     if (route === 'mappa') mainMap.map.invalidateSize();
   }
 
@@ -74,10 +83,94 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       console.error(err); // aggiornamento in sottofondo: restano i dati già a schermo
     }
   }
-  const onVisible = () => document.visibilityState === 'visible' && reload();
+  // Tornare sul sito dopo averlo lasciato aperto vale come una nuova visita.
+  async function onVisible() {
+    if (document.visibilityState !== 'visible') return;
+    await reload();
+    showNews();
+  }
+
+  // --- novità dall'ultima visita ---
+  let lastSeen;
+  async function showNews() {
+    try {
+      lastSeen ??= await backend.lastSeen();
+    } catch (err) {
+      console.error(err); // il riepilogo è un di più: il sito funziona anche senza
+      return;
+    }
+    const news = newsSince(items, lastSeen, user.id);
+    if (!el.isConnected || !news.length || document.querySelector('dialog[open]')) return;
+    const close = () => dialog.close();
+    const dialog = openDialog('sheet', 'Novità', [
+      h('div', { class: 'sheet-head' },
+        h('h2', {}, 'Mentre non c’eri'),
+        h('button', { class: 'round', 'aria-label': 'Chiudi', onclick: close }, icon('close'))),
+      h('p', {}, news.length === 1 ? 'C’è 1 nuova sganga dall’ultima visita.' : `Ci sono ${news.length} nuove sganghe dall’ultima visita.`),
+      h('ul', { class: 'list' }, news.map(listRow)),
+      h('button', { class: 'primary', onclick: close }, 'Vai alla mappa'),
+    ], () => {
+      // Segna come viste quelle mostrate, non "adesso": così non se ne perde nessuna.
+      lastSeen = news[0].created_at;
+      backend.markSeen(lastSeen).catch(console.error);
+    });
+  }
+
+  // --- notifiche ---
+  const PUSH_TEXT = {
+    install: 'Per ricevere le notifiche su iPhone: tocca Condividi, poi “Aggiungi alla schermata Home”, e apri il sito da lì.',
+    denied: 'Le notifiche sono bloccate: consentile per questo sito nelle impostazioni del browser.',
+  };
+  const togglePush = (button, on, done) =>
+    withBusy(button, null, async () => {
+      await (on ? enablePush(backend) : disablePush(backend));
+      toast(on ? 'Notifiche attivate su questo dispositivo.' : 'Notifiche disattivate su questo dispositivo.');
+      done();
+    });
+  const pushMenu = h('div', { class: 'push-menu' });
+  async function renderPushMenu() {
+    const state = await pushState(backend);
+    pushMenu.hidden = state === 'hidden';
+    pushMenu.replaceChildren(
+      PUSH_TEXT[state]
+        ? h('p', { class: 'hint' }, PUSH_TEXT[state])
+        : h('button', {
+            class: 'secondary',
+            onclick: (e) => togglePush(e.currentTarget, state === 'off', renderPushMenu),
+          }, state === 'on' ? 'Disattiva notifiche' : 'Attiva notifiche'));
+  }
+
+  // Invito ad attivarle, una volta sola per dispositivo.
+  const PROMPT_KEY = 'mappa-sganghe-notifiche';
+  const pushPrompt = h('div', { class: 'push-prompt', hidden: true });
+  async function renderPushPrompt() {
+    const state = await pushState(backend);
+    if (localStorage.getItem(PROMPT_KEY) || (state !== 'off' && state !== 'install')) return;
+    const dismiss = () => {
+      localStorage.setItem(PROMPT_KEY, 'chiuso');
+      pushPrompt.hidden = true;
+    };
+    pushPrompt.replaceChildren(
+      h('p', {}, state === 'install' ? PUSH_TEXT.install : 'Vuoi una notifica quando qualcuno aggiunge una sganga?'),
+      h('div', { class: 'actions' },
+        state === 'off' && h('button', { class: 'primary', onclick: (e) => togglePush(e.currentTarget, true, dismiss) }, 'Attiva notifiche'),
+        h('button', { class: 'secondary', onclick: dismiss }, state === 'install' ? 'Ho capito' : 'Non ora')));
+    pushPrompt.hidden = route !== 'mappa';
+  }
+
+  mapEl.after(pushPrompt);
+
+  // Tocco su una notifica con il sito già aperto.
+  async function onPushMessage({ data }) {
+    if (!data?.openSganga) return;
+    await reload();
+    document.querySelectorAll('dialog').forEach((d) => d.close());
+    openDetail(data.openSganga, true);
+  }
 
   // --- menu a scomparsa ---
   function openMenu() {
+    renderPushMenu();
     const close = () => dialog.close();
     const link = (href, text, name) =>
       h('a', { href, onclick: close, 'aria-current': route === name ? 'page' : null }, text);
@@ -89,27 +182,32 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       h('h2', {}, 'Il gruppo'),
       h('ul', { class: 'members' },
         authors.map(({ key }) => h('li', {}, authorTag(key), h('span', {}, items.filter((s) => authorKey(s) === key).length)))),
+      pushMenu,
       // Per chi all'inizio ha risposto "nessuno di questi" e ci ripensa.
       members.find((m) => m.id === user.id)?.claimed_author === null && importedAuthors(items).length > 0 &&
         h('button', { class: 'secondary', onclick: () => { close(); onClaim(); } }, 'Collega i miei posti di Maps'),
       h('button', {
         class: 'secondary',
-        onclick: (e) => withBusy(e.currentTarget, null, () => backend.signOut()),
+        onclick: (e) => withBusy(e.currentTarget, null, async () => {
+          // Uscendo, questo dispositivo smette di ricevere le notifiche dell'account.
+          await disablePush(backend).catch(console.error);
+          await backend.signOut();
+        }),
       }, 'Esci dall’account'),
     ]);
   }
 
   // --- dettaglio ---
-  function openDetail(id) {
+  function openDetail(id, fromList = false) {
     const s = items.find((i) => i.id === id);
     if (!s) return;
     const close = () => dialog.close();
     const actions = [
-      route === 'storico' &&
+      fromList &&
         h('button', {
           class: 'secondary',
           onclick: () => {
-            close();
+            document.querySelectorAll('dialog').forEach((d) => d.close());
             location.hash = '#/';
             navigate();
             mainMap.focus(s);
@@ -261,7 +359,10 @@ export function appScreen({ backend, user, members, items, onClaim }) {
             const saved = await backend.update(existing.id, values);
             items = items.map((i) => (i.id === saved.id ? saved : i));
           } else {
-            items = [...items, await backend.create(values)];
+            const created = await backend.create(values);
+            items = [...items, created];
+            // In sottofondo: se le notifiche falliscono, la sganga è comunque salvata.
+            backend.notify(created.id).catch(console.error);
           }
           dialog.close();
           refresh();
@@ -348,11 +449,7 @@ export function appScreen({ backend, user, members, items, onClaim }) {
     resultsEl.replaceChildren(
       h('p', { class: 'hint', role: 'status' }, summary),
       found.length
-        ? h('ul', { class: 'list' }, found.map((s) =>
-            h('li', {}, h('button', { onclick: () => openDetail(s.id) },
-              h('span', { class: 'list-main' }, h('strong', {}, s.place), ratingView(s.rating)),
-              h('span', { class: 'meta' }, authorTag(authorKey(s)), h('time', { datetime: s.visited_on }, formatDate(s.visited_on))),
-              s.notes && h('span', { class: 'list-notes' }, s.notes)))))
+        ? h('ul', { class: 'list' }, found.map(listRow))
         : h('p', { class: 'empty' }, items.length ? 'Nessuna sganga corrisponde ai filtri.' : 'Ancora nessuna sganga. Aggiungi la prima con il tasto +.'),
     );
   }
@@ -365,10 +462,20 @@ export function appScreen({ backend, user, members, items, onClaim }) {
       navigate();
       addEventListener('hashchange', navigate);
       document.addEventListener('visibilitychange', onVisible);
+      navigator.serviceWorker?.addEventListener('message', onPushMessage);
+      syncPush(backend).catch(console.error);
+      renderPushPrompt();
+      // Arrivo da una notifica: mostra quella sganga. Le novità restano per la prossima apertura.
+      const linked = location.hash.match(/^#\/sganga\/([\w-]+)$/)?.[1];
+      if (linked) {
+        history.replaceState(null, '', '#/');
+        openDetail(linked, true);
+      } else showNews();
     },
     destroy() {
       removeEventListener('hashchange', navigate);
       document.removeEventListener('visibilitychange', onVisible);
+      navigator.serviceWorker?.removeEventListener('message', onPushMessage);
       mainMap.map.remove();
     },
   };

@@ -3,6 +3,15 @@ export const EMPTY_FILTERS = { q: '', author: '', minRating: 0, from: '', to: ''
 // Chi ha inserito la sganga: un account oppure, per i posti importati, un nome di Google Maps.
 export const authorKey = (s) => s.user_id ?? `import:${s.author_name}`;
 
+// Inserite dagli altri dopo l'ultima visita, dalla più recente. Conta quando sono state
+// inserite, non la data della sganga, che può essere passata.
+export function newsSince(items, lastSeen, userId) {
+  const since = Date.parse(lastSeen);
+  return items
+    .filter((s) => s.user_id !== userId && Date.parse(s.created_at) > since)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
 // Profili di Google Maps non ancora collegati a un account, con quanti posti hanno.
 export function importedAuthors(items) {
   const counts = new Map();

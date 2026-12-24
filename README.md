@@ -6,6 +6,7 @@ La mappa privata del gruppo: ognuno segna dove l'ha fatta, dà un voto al bagno 
 - Mappa del mondo con i pin di tutti, un colore per persona. Toccando un pin si aprono i dettagli.
 - Tasto **+** per aggiungere: GPS, ricerca indirizzo o tocco sulla mappa, più voto, data e note.
 - Storico con filtri per testo, persona, voto e date.
+- Notifica a chi le ha attivate quando qualcuno aggiunge una sganga, e riepilogo delle novità dall'ultima visita.
 - Ognuno può modificare ed eliminare solo le proprie sganghe.
 
 ## Provarlo sul computer
@@ -78,6 +79,21 @@ select public.release_imported('nomeutente');
 
 La lista viene letta da un indirizzo non documentato di Google, che potrebbe cambiare senza preavviso.
 
+### 5. Notifiche (facoltative)
+
+1. Crea le chiavi una volta sola:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+2. Su Vercel aggiungi `VITE_VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`, poi ripubblica.
+   La chiave privata è un segreto. Cambiando le chiavi, tutti devono riattivare le notifiche.
+
+Ognuno le attiva sul proprio dispositivo, dall'invito sulla mappa o dal menu.
+Su iPhone e iPad serve iOS 16.4 o successivo e il sito va aggiunto alla schermata Home.
+Le spedisce `api/notify.js`, quindi serve Vercel: con un altro hosting statico il resto funziona, le notifiche no.
+
 ## Gestione del gruppo
 
 Dal SQL Editor di Supabase. Cambiare il codice non esclude chi è già dentro (almeno 6 caratteri, tutto minuscolo):
@@ -101,6 +117,7 @@ Per togliere una persona e tutte le sue sganghe, eliminala da **Authentication �
 | `src/app.js` | mappa, menu, dettaglio, modulo, storico |
 | `src/auth.js` | accesso, registrazione, codice invito, password |
 | `src/map.js`, `src/geo.js` | Leaflet, GPS e ricerca indirizzi |
+| `src/push.js`, `public/sw.js`, `api/notify.js` | notifiche: attivazione, ricezione, invio |
 | `src/filters.js` | filtri dello storico (test con `npm test`) |
 | `src/backend/` | Supabase e modalità demo, con la stessa interfaccia |
 | `supabase/schema.sql` | tabelle e regole di accesso, per chi parte da zero |

@@ -74,6 +74,21 @@ export function createBackend({ url, key }) {
     // Chi non è ancora nel gruppo riceve una lista vuota.
     members: () => fetchAll('profiles', '*'),
     list: () => fetchAll('sganghe', '*'),
+    lastSeen: async () => check(await db.rpc('last_seen')),
+    markSeen: async (until) => check(await db.rpc('mark_seen', { p_until: until })),
+    savePush: async (endpoint, p256dh, auth) =>
+      check(await db.rpc('save_push', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth })),
+    removePush: async (endpoint) => check(await db.rpc('remove_push', { p_endpoint: endpoint })),
+    async notify(id) {
+      const { session } = check(await db.auth.getSession());
+      const res = await fetch('./api/notify', {
+        method: 'POST',
+        keepalive: true, // arriva anche se la pagina viene chiusa subito
+        headers: { authorization: `Bearer ${session.access_token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) throw new Error(`Notifiche non inviate (${res.status})`);
+    },
     create: async (values) => check(await db.from('sganghe').insert(values).select().single()),
     update: async (id, values) =>
       check(await db.from('sganghe').update(values).eq('id', id).select().single()),

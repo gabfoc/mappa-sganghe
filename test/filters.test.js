@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyFilters, importedAuthors, today } from '../src/filters.js';
+import { applyFilters, importedAuthors, newsSince, today } from '../src/filters.js';
 
 const make = (id, user_id, place, notes, rating, visited_on) => ({
   id, user_id, place, notes, rating, visited_on, created_at: `${visited_on}T10:00:00Z`,
@@ -30,5 +30,10 @@ test('ordinamento per voto', () => {
 test('profili importati: solo quelli non collegati', () => {
   const linked = { ...items[3], user_id: 'u1', author_name: 'Pluto' };
   assert.deepEqual(importedAuthors([...items, items[3], linked]), [{ name: 'Pippo', count: 2 }]);
+});
+test('novità: solo degli altri e solo dopo l’ultima visita', () => {
+  const news = newsSince(items, '2026-01-10T10:00:00+00:00', 'u1');
+  assert.deepEqual(news.map((s) => s.id), ['b']);
+  assert.deepEqual(newsSince(items, '2025-08-01T00:00:00Z', 'u2').map((s) => s.id), ['a', 'c']);
 });
 test('today usa il giorno locale', () => assert.equal(today(new Date(2026, 0, 2, 0, 30)), '2026-01-02'));
